@@ -18,7 +18,9 @@ import {
   Keyboard,
 } from 'react-native';
 
-const API_URL = 'http://192.168.1.45:8000';
+// Use EXPO_PUBLIC_API_URL in production, or fall back to local IP for Expo Go development
+const API_URL =
+  process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.45:8000';
 
 const welcomeMessages = [
   {

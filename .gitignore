@@ -5,11 +5,14 @@ node_modules/
 # Secrets
 .env
 .env.*
-!.env.example
 **/.env
 **/.env.*
+!.env.example
+!**/.env.example
 
 # Python backend
+venv/
+.venv/
 backend/venv/
 backend/__pycache__/
 **/__pycache__/
@@ -22,13 +25,19 @@ node_modules/
 .expo-shared/
 dist/
 web-build/
+build/
 
 # Local and system files
 .DS_Store
 Thumbs.db
 *.log
 
-# Firebase credentials
+# Firebase credentials and private keys
 serviceAccountKey.json
 google-services.json
 GoogleService-Info.plist
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
