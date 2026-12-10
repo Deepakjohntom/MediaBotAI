@@ -16,11 +16,14 @@ import {
   Alert,
   StatusBar,
   Keyboard,
+  useWindowDimensions,
 } from 'react-native';
 
-// Use EXPO_PUBLIC_API_URL in production, or fall back to local IP for Expo Go development
-const API_URL =
-  process.env.EXPO_PUBLIC_API_URL || 'http://192.168.1.45:8000';
+const API_URL = (process.env.EXPO_PUBLIC_API_URL || '')
+  .trim()
+  .replace(/\/+$/, '');
+
+console.log('[MediBot] Configured API_URL:', API_URL || '(not set)');
 
 const welcomeMessages = [
   {
@@ -43,6 +46,8 @@ const predefinedQuestions = [
 ];
 
 export default function App() {
+  const { width } = useWindowDimensions();
+  const isWideScreen = width >= 768;
   const [activeTab, setActiveTab] = useState('chat');
 
   // Chat states
@@ -74,6 +79,48 @@ export default function App() {
   const [medicineError, setMedicineError] = useState('');
   const [selectedMedicine, setSelectedMedicine] = useState(null);
 
+  // Shared fetch helper with URL, HTTP status, and safe JSON error logging
+  const fetchJson = async (url, options = {}) => {
+    if (!API_URL) {
+      throw new Error(
+        'EXPO_PUBLIC_API_URL is not set. Run "npx expo start -c" to reload .env.'
+      );
+    }
+
+    const method = options.method || 'GET';
+    console.log(`[MediBot] ${method} ${url}`);
+
+    const response = await fetch(url, options);
+    const rawText = await response.text();
+    console.log(`[MediBot] Response ${response.status} from ${url}`);
+
+    let data = null;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseError) {
+        console.error(
+          `[MediBot] Non-JSON response (${response.status}):`,
+          rawText.slice(0, 300)
+        );
+      }
+    }
+
+    if (!response.ok) {
+      console.error(
+        `[MediBot] HTTP error ${response.status}:`,
+        data?.detail || rawText.slice(0, 300) || 'Empty error body'
+      );
+      throw new Error(data?.detail || `Server error (${response.status})`);
+    }
+
+    if (!data) {
+      throw new Error('Invalid or empty JSON response from server.');
+    }
+
+    return data;
+  };
+
   // Send chat message
   const sendMessage = async (overrideQuestion) => {
     const rawText =
@@ -102,10 +149,11 @@ export default function App() {
     setLoading(true);
 
     try {
-      const response = await fetch(`${API_URL}/api/chat`, {
+      const data = await fetchJson(`${API_URL}/api/chat`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
         body: JSON.stringify({
           question,
@@ -113,10 +161,8 @@ export default function App() {
         }),
       });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Server error');
+      if (!data.answer) {
+        throw new Error('The server returned an empty answer.');
       }
 
       setMessages((previous) => [
@@ -129,13 +175,15 @@ export default function App() {
       ]);
 
     } catch (error) {
-      console.error('Chat error:', error);
+      console.error('[MediBot] Chat error:', error?.message || error);
 
       setMessages((previous) => [
         ...previous,
         {
           id: (Date.now() + 2).toString(),
-          text: 'Unable to connect right now. Please try again.',
+          text: !API_URL
+            ? 'Backend URL is missing. Please restart Expo with: npx expo start -c'
+            : 'Unable to connect right now. Please try again.',
           sender: 'bot',
         },
       ]);
@@ -147,6 +195,13 @@ export default function App() {
 
   // Clear chat
   const clearChat = () => {
+    if (Platform.OS === 'web') {
+      if (window.confirm('Clear all chat messages?')) {
+        setMessages([...welcomeMessages]);
+      }
+      return;
+    }
+
     Alert.alert('Clear conversation', 'Clear all chat messages?', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -169,15 +224,9 @@ export default function App() {
     setSelectedMedicine(null);
 
     try {
-      const response = await fetch(
+      const data = await fetchJson(
         `${API_URL}/api/medicines/${encodeURIComponent(name)}`
       );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.detail || 'Medicine not found');
-      }
 
       setMedicines(data.medicines || []);
 
@@ -186,7 +235,7 @@ export default function App() {
       }
 
     } catch (error) {
-      console.error('Medicine search error:', error);
+      console.error('[MediBot] Medicine search error:', error?.message || error);
 
       setMedicineError(
         error.message || 'Unable to connect to medicine database.'
@@ -368,6 +417,16 @@ export default function App() {
           placeholderTextColor="#8A9A9A"
           value={message}
           onChangeText={setMessage}
+          onKeyPress={(e) => {
+            if (
+              Platform.OS === 'web' &&
+              e.nativeEvent.key === 'Enter' &&
+              !e.nativeEvent.shiftKey
+            ) {
+              e.preventDefault();
+              sendMessage();
+            }
+          }}
           multiline
           maxLength={2000}
           editable={!loading}
@@ -539,52 +598,65 @@ export default function App() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        Platform.OS === 'web' && isWideScreen && styles.webOuterContainer,
+      ]}
+    >
       <KeyboardAvoidingView
         style={styles.container}
         behavior="padding"
+        enabled={Platform.OS !== 'web'}
       >
-        {/* Top Navigation */}
-        <View style={styles.topNavigation}>
-          <TouchableOpacity
-            style={[
-              styles.topTab,
-              activeTab === 'chat' && styles.activeTopTab,
-            ]}
-            onPress={() => setActiveTab('chat')}
-          >
-            <Text
+        <View
+          style={[
+            styles.appShell,
+            isWideScreen && styles.appShellWide,
+          ]}
+        >
+          {/* Top Navigation */}
+          <View style={styles.topNavigation}>
+            <TouchableOpacity
               style={[
-                styles.topTabText,
-                activeTab === 'chat' && styles.activeTopTabText,
+                styles.topTab,
+                activeTab === 'chat' && styles.activeTopTab,
               ]}
+              onPress={() => setActiveTab('chat')}
             >
-              ◉ Chat
-            </Text>
-          </TouchableOpacity>
+              <Text
+                style={[
+                  styles.topTabText,
+                  activeTab === 'chat' && styles.activeTopTabText,
+                ]}
+              >
+                ◉ Chat
+              </Text>
+            </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[
-              styles.topTab,
-              activeTab === 'medicines' && styles.activeTopTab,
-            ]}
-            onPress={() => setActiveTab('medicines')}
-          >
-            <Text
+            <TouchableOpacity
               style={[
-                styles.topTabText,
-                activeTab === 'medicines' && styles.activeTopTabText,
+                styles.topTab,
+                activeTab === 'medicines' && styles.activeTopTab,
               ]}
+              onPress={() => setActiveTab('medicines')}
             >
-              ✚ Medicines
-            </Text>
-          </TouchableOpacity>
-        </View>
+              <Text
+                style={[
+                  styles.topTabText,
+                  activeTab === 'medicines' && styles.activeTopTabText,
+                ]}
+              >
+                ✚ Medicines
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-        <View style={styles.screen}>
-          {activeTab === 'chat'
-            ? renderChatScreen()
-            : renderMedicineScreen()}
+          <View style={styles.screen}>
+            {activeTab === 'chat'
+              ? renderChatScreen()
+              : renderMedicineScreen()}
+          </View>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -596,6 +668,24 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#F5FAF9',
+  },
+
+  webOuterContainer: {
+    backgroundColor: '#EBF3F1',
+  },
+
+  appShell: {
+    flex: 1,
+    width: '100%',
+    backgroundColor: '#F5FAF9',
+  },
+
+  appShellWide: {
+    maxWidth: 960,
+    alignSelf: 'center',
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderColor: '#DCE8E5',
   },
 
   screen: {
