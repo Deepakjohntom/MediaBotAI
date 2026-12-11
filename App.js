@@ -17,23 +17,27 @@ import {
   StatusBar,
   Keyboard,
   useWindowDimensions,
+  Image,
 } from 'react-native';
+
+const healthoraLogo = require('./assets/healthora-logo.png');
+const healthoraIcon = require('./assets/healthora-icon.png');
 
 const API_URL = (process.env.EXPO_PUBLIC_API_URL || '')
   .trim()
   .replace(/\/+$/, '');
 
-console.log('[MediBot] Configured API_URL:', API_URL || '(not set)');
+console.log('[Healthora] Configured API_URL:', API_URL || '(not set)');
 
 const welcomeMessages = [
   {
     id: '1',
-    text: 'Hello! 👋 I am MediBot, your AI medical information assistant.',
+    text: 'Welcome to Healthora! Your AI-powered health information companion.',
     sender: 'bot',
   },
   {
     id: '2',
-    text: 'How can I help you today?',
+    text: 'Smarter Health. Better Care. How can I help you today?',
     sender: 'bot',
   },
 ];
@@ -59,6 +63,20 @@ export default function App() {
   const flatListRef = useRef(null);
 
   useEffect(() => {
+    if (Platform.OS === 'web' && typeof document !== 'undefined') {
+      document.title = 'Healthora – Smarter Health. Better Care.';
+      let metaDesc = document.querySelector('meta[name="description"]');
+      if (!metaDesc) {
+        metaDesc = document.createElement('meta');
+        metaDesc.setAttribute('name', 'description');
+        document.head.appendChild(metaDesc);
+      }
+      metaDesc.setAttribute(
+        'content',
+        'Healthora — Your AI-powered health information companion. Smarter Health. Better Care.'
+      );
+    }
+
     const showSub = Keyboard.addListener('keyboardDidShow', () =>
       setKeyboardVisible(true)
     );
@@ -88,11 +106,11 @@ export default function App() {
     }
 
     const method = options.method || 'GET';
-    console.log(`[MediBot] ${method} ${url}`);
+    console.log(`[Healthora] ${method} ${url}`);
 
     const response = await fetch(url, options);
     const rawText = await response.text();
-    console.log(`[MediBot] Response ${response.status} from ${url}`);
+    console.log(`[Healthora] Response ${response.status} from ${url}`);
 
     let data = null;
     if (rawText) {
@@ -100,7 +118,7 @@ export default function App() {
         data = JSON.parse(rawText);
       } catch (parseError) {
         console.error(
-          `[MediBot] Non-JSON response (${response.status}):`,
+          `[Healthora] Non-JSON response (${response.status}):`,
           rawText.slice(0, 300)
         );
       }
@@ -108,7 +126,7 @@ export default function App() {
 
     if (!response.ok) {
       console.error(
-        `[MediBot] HTTP error ${response.status}:`,
+        `[Healthora] HTTP error ${response.status}:`,
         data?.detail || rawText.slice(0, 300) || 'Empty error body'
       );
       throw new Error(data?.detail || `Server error (${response.status})`);
@@ -175,7 +193,7 @@ export default function App() {
       ]);
 
     } catch (error) {
-      console.error('[MediBot] Chat error:', error?.message || error);
+      console.error('[Healthora] Chat error:', error?.message || error);
 
       setMessages((previous) => [
         ...previous,
@@ -235,7 +253,7 @@ export default function App() {
       }
 
     } catch (error) {
-      console.error('[MediBot] Medicine search error:', error?.message || error);
+      console.error('[Healthora] Medicine search error:', error?.message || error);
 
       setMedicineError(
         error.message || 'Unable to connect to medicine database.'
@@ -307,7 +325,14 @@ export default function App() {
         ]}
       >
         {isBot && (
-          <Text style={styles.senderLabel}>MediBot</Text>
+          <View style={styles.senderRow}>
+            <Image
+              source={healthoraIcon}
+              style={styles.senderIcon}
+              resizeMode="contain"
+            />
+            <Text style={styles.senderLabel}>Healthora</Text>
+          </View>
         )}
 
         <Text
@@ -326,19 +351,32 @@ export default function App() {
   const renderChatScreen = () => (
     <>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.logo}>MediBot</Text>
-          <Text style={styles.subtitle}>AI Medical Assistant</Text>
+        <View style={styles.headerBrand}>
+          <Image
+            source={healthoraIcon}
+            style={styles.headerIcon}
+            resizeMode="contain"
+          />
+          <View>
+            <View style={styles.headerTitleRow}>
+              <Text style={styles.logo}>Healthora</Text>
+              <View style={styles.onlineBadge}>
+                <View style={styles.onlineDot} />
+                <Text style={styles.onlineText}>Online</Text>
+              </View>
+            </View>
+            <Text style={styles.subtitle}>Smarter Health. Better Care.</Text>
+          </View>
         </View>
 
-        <TouchableOpacity onPress={clearChat}>
+        <TouchableOpacity style={styles.clearButtonWrap} onPress={clearChat}>
           <Text style={styles.clearButton}>Clear chat</Text>
         </TouchableOpacity>
       </View>
 
       <View style={styles.notice}>
         <Text style={styles.noticeText}>
-          General medical information only. Not a substitute for professional care.
+          General health information only — not a substitute for professional medical diagnosis or treatment. For emergencies, seek immediate medical help.
         </Text>
       </View>
 
@@ -356,9 +394,9 @@ export default function App() {
 
       {loading && (
         <View style={styles.loadingContainer}>
-          <ActivityIndicator color="#087F75" />
+          <ActivityIndicator color="#16A69A" />
           <Text style={styles.loadingText}>
-            MediBot is thinking...
+            Healthora is thinking...
           </Text>
         </View>
       )}
@@ -454,18 +492,18 @@ export default function App() {
     >
       <View style={styles.medicineHeader}>
         <Text style={styles.medicineHeading}>
-          Medicine Information
+          Healthora Medicine Guide
         </Text>
 
         <Text style={styles.medicineSubtitle}>
-          Search medicines and explore their available information.
+          Search medicines and explore verified composition, usage, warnings, and side effects.
         </Text>
       </View>
 
       <View style={styles.searchArea}>
         <TextInput
           style={styles.searchInput}
-          placeholder="Enter medicine name..."
+          placeholder="Enter medicine name (e.g., Paracetamol, Dolo 650)..."
           placeholderTextColor="#8A9A9A"
           value={medicineName}
           onChangeText={setMedicineName}
@@ -489,15 +527,31 @@ export default function App() {
 
       {medicineLoading && (
         <View style={styles.medicineLoading}>
-          <ActivityIndicator size="large" color="#087F75" />
+          <ActivityIndicator size="large" color="#16A69A" />
           <Text style={styles.loadingText}>
-            Searching medicine database...
+            Searching Healthora medicine database...
           </Text>
         </View>
       )}
 
       {!!medicineError && (
         <Text style={styles.errorText}>{medicineError}</Text>
+      )}
+
+      {!medicineLoading && !medicineError && medicines.length === 0 && (
+        <View style={styles.emptyStateCard}>
+          <Image
+            source={healthoraIcon}
+            style={styles.emptyStateIcon}
+            resizeMode="contain"
+          />
+          <Text style={styles.emptyStateTitle}>
+            Search any medicine
+          </Text>
+          <Text style={styles.emptyStateSubtitle}>
+            Enter a brand or generic medicine name above to view active ingredients, uses, warnings, and side effects.
+          </Text>
+        </View>
       )}
 
       {!medicineLoading && medicines.length > 0 && (
@@ -591,9 +645,13 @@ export default function App() {
         <Text style={styles.noticeText}>
           Medicine information is for educational purposes only.
           It does not replace advice from a doctor or pharmacist.
-          Never start, stop, or change medication based only on this app.
+          Never start, stop, or change medication based only on Healthora.
         </Text>
       </View>
+
+      <Text style={styles.footerText}>
+        Healthora • Smarter Health. Better Care.
+      </Text>
     </ScrollView>
   );
 
@@ -617,39 +675,49 @@ export default function App() {
         >
           {/* Top Navigation */}
           <View style={styles.topNavigation}>
-            <TouchableOpacity
-              style={[
-                styles.topTab,
-                activeTab === 'chat' && styles.activeTopTab,
-              ]}
-              onPress={() => setActiveTab('chat')}
-            >
-              <Text
-                style={[
-                  styles.topTabText,
-                  activeTab === 'chat' && styles.activeTopTabText,
-                ]}
-              >
-                ◉ Chat
-              </Text>
-            </TouchableOpacity>
+            {isWideScreen && (
+              <Image
+                source={healthoraLogo}
+                style={styles.navLogo}
+                resizeMode="contain"
+              />
+            )}
 
-            <TouchableOpacity
-              style={[
-                styles.topTab,
-                activeTab === 'medicines' && styles.activeTopTab,
-              ]}
-              onPress={() => setActiveTab('medicines')}
-            >
-              <Text
+            <View style={styles.navTabsGroup}>
+              <TouchableOpacity
                 style={[
-                  styles.topTabText,
-                  activeTab === 'medicines' && styles.activeTopTabText,
+                  styles.topTab,
+                  activeTab === 'chat' && styles.activeTopTab,
                 ]}
+                onPress={() => setActiveTab('chat')}
               >
-                ✚ Medicines
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.topTabText,
+                    activeTab === 'chat' && styles.activeTopTabText,
+                  ]}
+                >
+                  💬 AI Chat
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.topTab,
+                  activeTab === 'medicines' && styles.activeTopTab,
+                ]}
+                onPress={() => setActiveTab('medicines')}
+              >
+                <Text
+                  style={[
+                    styles.topTabText,
+                    activeTab === 'medicines' && styles.activeTopTabText,
+                  ]}
+                >
+                  💊 Medicines
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           <View style={styles.screen}>
@@ -667,17 +735,17 @@ export default function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F5FAF9',
+    backgroundColor: '#F5FAF8',
   },
 
   webOuterContainer: {
-    backgroundColor: '#EBF3F1',
+    backgroundColor: '#E9F3F0',
   },
 
   appShell: {
     flex: 1,
     width: '100%',
-    backgroundColor: '#F5FAF9',
+    backgroundColor: '#F5FAF8',
   },
 
   appShellWide: {
@@ -685,7 +753,7 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderColor: '#DCE8E5',
+    borderColor: '#DCE9E5',
   },
 
   screen: {
@@ -694,42 +762,93 @@ const styles = StyleSheet.create({
 
   header: {
     backgroundColor: '#FFFFFF',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#E7EFED',
+    borderBottomColor: '#E5EFEA',
+  },
+
+  headerBrand: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+
+  headerIcon: {
+    width: 34,
+    height: 34,
+  },
+
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
 
   logo: {
-    fontSize: 25,
-    fontWeight: 'bold',
-    color: '#087F75',
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#075E59',
+  },
+
+  onlineBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#EBF8F1',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    gap: 4,
+  },
+
+  onlineDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#55BD82',
+  },
+
+  onlineText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#2E8B57',
   },
 
   subtitle: {
     fontSize: 12,
-    color: '#71817E',
-    marginTop: 3,
+    color: '#5E7270',
+    marginTop: 2,
+  },
+
+  clearButtonWrap: {
+    backgroundColor: '#EFF7F5',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
 
   clearButton: {
-    color: '#087F75',
-    fontSize: 13,
+    color: '#075E59',
+    fontSize: 12,
     fontWeight: '600',
   },
 
   notice: {
-    backgroundColor: '#E8F4F1',
-    margin: 14,
-    padding: 11,
-    borderRadius: 10,
+    backgroundColor: '#EAF5F2',
+    borderWidth: 1,
+    borderColor: '#D6EBE5',
+    marginHorizontal: 14,
+    marginTop: 12,
+    marginBottom: 4,
+    padding: 10,
+    borderRadius: 12,
   },
 
   noticeText: {
-    color: '#356C64',
+    color: '#2B5B57',
     fontSize: 12,
     textAlign: 'center',
     lineHeight: 18,
@@ -743,7 +862,7 @@ const styles = StyleSheet.create({
   messageBubble: {
     maxWidth: '85%',
     padding: 14,
-    borderRadius: 17,
+    borderRadius: 18,
     marginBottom: 12,
   },
 
@@ -751,30 +870,48 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     alignSelf: 'flex-start',
     borderBottomLeftRadius: 4,
+    borderWidth: 1,
+    borderColor: '#E3EFEA',
+    shadowColor: '#075E59',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
   },
 
   userBubble: {
-    backgroundColor: '#087F75',
+    backgroundColor: '#075E59',
     alignSelf: 'flex-end',
     borderBottomRightRadius: 4,
   },
 
+  senderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginBottom: 5,
+  },
+
+  senderIcon: {
+    width: 15,
+    height: 15,
+  },
+
   senderLabel: {
     fontSize: 11,
-    fontWeight: 'bold',
-    color: '#087F75',
-    marginBottom: 5,
+    fontWeight: '700',
+    color: '#16A69A',
   },
 
   messageText: {
     fontSize: 15,
-    color: '#253B38',
+    color: '#172B2A',
     lineHeight: 22,
   },
 
   boldText: {
     fontWeight: '700',
-    color: '#172B28',
+    color: '#075E59',
   },
 
   redBoldText: {
@@ -795,14 +932,14 @@ const styles = StyleSheet.create({
   },
 
   loadingText: {
-    color: '#71817E',
+    color: '#5E7270',
     fontSize: 13,
   },
 
   quickQuestionsBar: {
-    backgroundColor: '#FAFDFC',
+    backgroundColor: '#F5FAF8',
     borderTopWidth: 1,
-    borderTopColor: '#E7EFED',
+    borderTopColor: '#E3EFEA',
     paddingVertical: 8,
   },
 
@@ -814,14 +951,14 @@ const styles = StyleSheet.create({
   quickChip: {
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#CBE3DF',
+    borderColor: '#C4E3DC',
     borderRadius: 16,
     paddingHorizontal: 13,
     paddingVertical: 8,
   },
 
   quickChipText: {
-    color: '#087F75',
+    color: '#075E59',
     fontSize: 13,
     fontWeight: '500',
   },
@@ -833,28 +970,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderTopWidth: 1,
-    borderTopColor: '#E7EFED',
+    borderTopColor: '#E3EFEA',
   },
 
   quickToggleButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#EEF6F4',
+    backgroundColor: '#ECF7F4',
     borderWidth: 1,
-    borderColor: '#CBE3DF',
+    borderColor: '#C4E3DC',
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 8,
   },
 
   quickToggleButtonActive: {
-    backgroundColor: '#087F75',
-    borderColor: '#087F75',
+    backgroundColor: '#16A69A',
+    borderColor: '#16A69A',
   },
 
   quickToggleText: {
-    color: '#087F75',
+    color: '#075E59',
     fontSize: 17,
     fontWeight: 'bold',
   },
@@ -865,20 +1002,22 @@ const styles = StyleSheet.create({
 
   input: {
     flex: 1,
-    backgroundColor: '#F2F7F6',
+    backgroundColor: '#F5FAF8',
+    borderWidth: 1,
+    borderColor: '#DCEAE5',
     borderRadius: 22,
     paddingHorizontal: 16,
     paddingVertical: 10,
     minHeight: 44,
     fontSize: 15,
     maxHeight: 100,
-    color: '#253B38',
+    color: '#172B2A',
   },
 
   sendButton: {
     width: 46,
     height: 46,
-    backgroundColor: '#087F75',
+    backgroundColor: '#075E59',
     borderRadius: 23,
     justifyContent: 'center',
     alignItems: 'center',
@@ -886,44 +1025,57 @@ const styles = StyleSheet.create({
   },
 
   disabledButton: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
 
   sendText: {
     color: '#FFFFFF',
-    fontSize: 25,
+    fontSize: 22,
     fontWeight: 'bold',
   },
 
   topNavigation: {
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#E7EFED',
+    borderBottomColor: '#E3EFEA',
     flexDirection: 'row',
-    paddingHorizontal: 14,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
     paddingTop:
-      Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 12,
+      Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 10 : 10,
     paddingBottom: 10,
+    gap: 12,
+  },
+
+  navLogo: {
+    width: 132,
+    height: 36,
+  },
+
+  navTabsGroup: {
+    flex: 1,
+    flexDirection: 'row',
     gap: 10,
   },
 
   topTab: {
     flex: 1,
     paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: '#F2F7F6',
+    borderRadius: 12,
+    backgroundColor: '#F0F7F5',
     alignItems: 'center',
     justifyContent: 'center',
   },
 
   activeTopTab: {
-    backgroundColor: '#087F75',
+    backgroundColor: '#075E59',
   },
 
   topTabText: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#647571',
+    color: '#4F6764',
   },
 
   activeTopTabText: {
@@ -937,20 +1089,20 @@ const styles = StyleSheet.create({
   },
 
   medicineHeader: {
-    marginTop: 15,
-    marginBottom: 22,
+    marginTop: 8,
+    marginBottom: 18,
   },
 
   medicineHeading: {
     fontSize: 23,
-    fontWeight: 'bold',
-    color: '#087F75',
+    fontWeight: '700',
+    color: '#075E59',
   },
 
   medicineSubtitle: {
     fontSize: 14,
-    color: '#71817E',
-    marginTop: 7,
+    color: '#5E7270',
+    marginTop: 6,
     lineHeight: 21,
   },
 
@@ -965,30 +1117,30 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#DCE9E5',
+    borderColor: '#D6E7E2',
     borderRadius: 12,
     paddingHorizontal: 14,
-    paddingVertical: 14,
+    paddingVertical: 13,
     fontSize: 14,
-    color: '#253B38',
+    color: '#172B2A',
   },
 
   searchButton: {
-    backgroundColor: '#087F75',
+    backgroundColor: '#075E59',
     borderRadius: 12,
-    paddingHorizontal: 17,
-    paddingVertical: 15,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
   },
 
   searchButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 
   resultsHeading: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#253B38',
+    fontWeight: '700',
+    color: '#172B2A',
     marginBottom: 12,
   },
 
@@ -998,27 +1150,33 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 13,
     borderWidth: 1,
-    borderColor: '#E7EFED',
+    borderColor: '#E3EFEA',
+    shadowColor: '#075E59',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 4,
+    elevation: 1,
   },
 
   selectedCard: {
-    borderColor: '#087F75',
+    borderColor: '#16A69A',
+    borderWidth: 1.5,
   },
 
   medicineName: {
     fontSize: 17,
-    fontWeight: 'bold',
-    color: '#087F75',
+    fontWeight: '700',
+    color: '#075E59',
   },
 
   genericName: {
     fontSize: 13,
-    color: '#71817E',
+    color: '#5E7270',
     marginTop: 5,
   },
 
   viewDetails: {
-    color: '#087F75',
+    color: '#16A69A',
     fontWeight: '600',
     fontSize: 13,
     marginTop: 12,
@@ -1026,7 +1184,7 @@ const styles = StyleSheet.create({
 
   medicineDetails: {
     borderTopWidth: 1,
-    borderTopColor: '#E7EFED',
+    borderTopColor: '#E3EFEA',
     marginTop: 14,
     paddingTop: 10,
   },
@@ -1037,21 +1195,21 @@ const styles = StyleSheet.create({
 
   detailTitle: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#253B38',
+    fontWeight: '700',
+    color: '#172B2A',
     marginBottom: 6,
   },
 
   detailText: {
     fontSize: 13,
-    color: '#526560',
+    color: '#465B59',
     lineHeight: 21,
     marginBottom: 5,
   },
 
   sourceText: {
     fontSize: 11,
-    color: '#71817E',
+    color: '#5E7270',
     marginTop: 10,
   },
 
@@ -1061,17 +1219,56 @@ const styles = StyleSheet.create({
     gap: 10,
   },
 
+  emptyStateCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E3EFEA',
+    marginBottom: 14,
+  },
+
+  emptyStateIcon: {
+    width: 48,
+    height: 48,
+    marginBottom: 12,
+  },
+
+  emptyStateTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#075E59',
+    marginBottom: 6,
+  },
+
+  emptyStateSubtitle: {
+    fontSize: 13,
+    color: '#5E7270',
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+
   errorText: {
-    color: '#C0392B',
+    color: '#D92D20',
     textAlign: 'center',
     padding: 15,
   },
 
   medicineNotice: {
-    backgroundColor: '#E8F4F1',
+    backgroundColor: '#EAF5F2',
+    borderWidth: 1,
+    borderColor: '#D6EBE5',
     borderRadius: 12,
     padding: 13,
     marginTop: 12,
-    marginBottom: 20,
+    marginBottom: 14,
+  },
+
+  footerText: {
+    textAlign: 'center',
+    fontSize: 12,
+    color: '#6A807D',
+    marginBottom: 24,
   },
 });

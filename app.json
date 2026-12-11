@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "MediBot",
+    "name": "Healthora",
     "slug": "MediBot",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -19,8 +19,13 @@
       }
     },
     "web": {
+      "name": "Healthora – Smarter Health. Better Care.",
+      "shortName": "Healthora",
+      "description": "Your AI-powered health information companion.",
       "favicon": "./assets/favicon.png",
-      "output": "single"
+      "output": "single",
+      "themeColor": "#075E59",
+      "backgroundColor": "#F5FAF8"
     },
     "extra": {
       "eas": {
